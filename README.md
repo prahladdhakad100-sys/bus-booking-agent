@@ -200,7 +200,7 @@ MIT License - see LICENSE file for details
 
 **[Your Name]**
 - GitHub: [sanyamsinghai](https://github.com/sanyamsinghai)
-- LinkedIn: [Sanyam Singhai]([https://linkedin.com/in/yourprofile](https://www.linkedin.com/in/sanyam-singhai-7065a5292/))
+- LinkedIn: [Sanyam Singhai]((https://www.linkedin.com/in/sanyam-singhai-7065a5292/))
 - Email: sanyamsinghai041@gmail.com
 
 ## 🙏 Acknowledgments

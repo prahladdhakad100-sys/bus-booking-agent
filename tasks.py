@@ -1,16 +1,23 @@
-from crewai import Task
+# tasks.py
 
-def create_booking_tasks(user_query):
-    """Create the task workflow for bus ticket booking"""
-    
-    # Task 1: Collect booking information
+from crewai import Task
+from agents import bus_booking_agent, info_validator_agent, bus_search_agent
+
+
+def create_booking_tasks(user_query: str):
+    """Create the task workflow for bus ticket booking."""
+
+    # Task 1: Collect booking information (conversational)
     collect_info_task = Task(
         description=f"""
-        User Query: {user_query}
-        
-        Your task is to collect ALL required booking information through a 
-        friendly, conversational interaction:
-        
+        You are helping a user plan a bus journey.
+
+        USER INITIAL QUERY:
+        {user_query}
+
+        Your task is to collect ALL required booking information through a
+        friendly, conversational interaction.
+
         REQUIRED INFORMATION:
         1. Departure city
         2. Destination city
@@ -22,21 +29,22 @@ def create_booking_tasks(user_query):
         8. Bus operator preference (if any)
         9. One-way or round trip
         10. Return date (if round trip)
-        
+        11. Contact name (optional)
+        12. Phone or email (optional)
+
         CONVERSATION GUIDELINES:
-        - Ask 1-2 questions at a time
-        - Be friendly and conversational
-        - Provide examples for ranges
-        - Clarify unclear information
-        - Don't assume - always confirm
-        
+        - Ask 1–2 questions at a time.
+        - Be friendly and conversational.
+        - Provide examples for ranges (e.g., 'around 800', '600–900').
+        - Clarify unclear information.
+        - Do not assume critical details; always confirm.
+        - If the user already provided something, confirm and refine it instead of repeating.
+
         Continue the conversation until you have collected all required details.
         """,
-        
         expected_output="""
-        A structured summary of all collected information in this format:
-        
-        BOOKING DETAILS:
+        BOOKING DETAILS (STRUCTURED):
+
         - Route: [Departure] → [Destination]
         - Date: [Travel Date]
         - Departure Time: [Time/Window]
@@ -45,138 +53,139 @@ def create_booking_tasks(user_query):
         - Passengers: [Count]
         - Operator Preference: [Name or "No preference"]
         - Trip Type: [One-way/Round trip]
-        - Return Date: [Date if round trip]
-        - Contact: [Name, Phone/Email if provided]
+        - Return Date: [Date if round trip, else "N/A"]
+        - Contact: [Name if given]
+        - Phone/Email: [Contact if given]
         """,
-        
-        agent=bus_booking_agent
+        agent=bus_booking_agent,
     )
-    
+
     # Task 2: Validate information
     validate_info_task = Task(
         description="""
-        Review the collected booking information for:
-        
+        You receive structured booking details.
+
+        Your job is to validate the information for:
         1. Completeness (all required fields present)
         2. Logical consistency (dates make sense, route is valid)
-        3. Reasonable expectations (budget matches seat type)
+        3. Reasonable expectations (budget vs seat type, route length)
         4. Missing or ambiguous details
-        
-        If anything is missing or unclear, flag it for clarification.
-        If everything is complete and valid, approve for search.
+
+        Use common sense for Indian bus travel.
+
+        If anything is missing or unclear, flag it explicitly.
+        If everything is complete and valid, mark it as COMPLETE.
         """,
-        
         expected_output="""
-        Validation Report:
+        VALIDATION REPORT:
+
         - Status: COMPLETE or INCOMPLETE
-        - Missing Fields: [List any missing information]
-        - Issues: [List any logical inconsistencies]
-        - Recommendations: [Suggestions if any]
+        - Missing Fields: [List any missing or unclear information]
+        - Issues: [List any logical inconsistencies or unrealistic expectations]
+        - Recommendations: [Short suggestions to fix problems]
         """,
-        
         agent=info_validator_agent,
-        context=[collect_info_task]
+        context=[collect_info_task],
     )
-    
-    # Task 3: Present bus options
+
+    # Task 3: Present bus options (uses tools through bus_search_agent)
     present_options_task = Task(
         description="""
-        Based on the validated booking information, present 3-5 suitable bus 
-        options. Since this is a simulation, create realistic example options 
-        that match the user's criteria.
-        
+        Using the validated booking information, generate 3–5 realistic
+        example bus options. You can use your attached tools to:
+        - Validate if the route is feasible
+        - Search for simulated bus options
+
         For each option, include:
         - Bus operator name
         - Departure time → Arrival time
         - Seat type
         - Price per ticket
-        - Boarding point (if relevant)
-        
-        IMPORTANT: Clearly state these are example options for planning purposes.
-        
-        Present options in a clear, numbered list for easy comparison.
+        - Boarding point
+        - Any relevant notes (e.g., rating, cancellation policy)
+
+        IMPORTANT:
+        - Clearly state that these are EXAMPLE OPTIONS for planning (simulation).
+        - Make prices realistic (typically ₹300–₹1500 depending on route/seat).
+        - Ensure at least one budget-friendly and one more premium option.
+        - Align options with user preferences (route, time window, seat type, budget).
+
+        Present the options in a clear, numbered list.
         Ask the user which option they prefer (by number).
         """,
-        
         expected_output="""
-        BUS OPTIONS (Examples for Planning):
-        
+        BUS OPTIONS (Simulation):
+
         Option 1:
         - Operator: [Name]
         - Timing: [Departure] → [Arrival]
         - Seat: [Type]
         - Price: ₹[Amount] per ticket
         - Boarding: [Location]
-        
-        [Repeat for 3-5 options]
-        
-        "Which option would you like to choose? (Enter option number)"
+
+        [Repeat for 3–5 options]
+
+        At the end, ask:
+        "Which option would you like to choose? (Enter option number, or say none)"
         """,
-        
         agent=bus_search_agent,
-        context=[validate_info_task]
+        context=[validate_info_task],
     )
-    
-    # Task 4: Final confirmation
+
+    # Task 4: Final confirmation and summary
     final_confirmation_task = Task(
         description="""
-        After the user selects an option, create a complete booking summary 
-        and ask for final confirmation.
-        
-        Include:
-        - All trip details
-        - Selected bus option
-        - Total cost calculation
-        - Contact information
-        - Next steps in a real booking system
-        
-        Ask: "Should I confirm this as your final booking plan?"
-        
-        If confirmed, provide clear next steps.
+        The user has selected one of the simulated bus options (or indicated a preference).
+
+        Your job is to:
+        - Combine the original booking details
+        - Combine the selected option
+        - Create a clear booking summary (SIMULATION ONLY)
+        - Calculate the total cost for all passengers
+        - Provide next steps for a real-world booking (e.g., go to a bus app/website)
+
+        Then ask for confirmation of the plan (as a final check), but DO NOT
+        attempt real payment or ticket generation.
         """,
-        
         expected_output="""
         ═══════════════════════════════════════
         BOOKING SUMMARY (Simulation)
         ═══════════════════════════════════════
-        
+
         ROUTE DETAILS:
         - From: [Departure City]
         - To: [Destination City]
         - Date: [Travel Date]
         - Departure: [Time]
-        
+
         BUS DETAILS:
         - Operator: [Name]
         - Seat Type: [Type]
-        - Bus Number: [Number]
-        
+        - Approx. Bus Number or Category: [Label]
+
         PASSENGER DETAILS:
         - Count: [Number]
-        - Contact: [Name]
-        - Phone/Email: [Contact]
-        
+        - Contact: [Name if available]
+        - Phone/Email: [Contact if available]
+
         PRICING:
         - Price per ticket: ₹[Amount]
         - Total for [X] passengers: ₹[Total]
-        
-        ═══════════════════════════════════════
-        
-        NEXT STEPS (In real system):
-        1. You would be redirected to payment gateway
-        2. After payment, ticket would be sent via SMS/Email
-        3. You'd receive boarding pass and travel instructions
-        
-        Thank you for using our booking assistance!
+
+        NOTE:
+        - This is a planning simulation, not a real ticket.
+        - To actually book, use a trusted bus booking website or app.
+
+        Ask:
+        "Would you like to keep this as your final booking plan (simulation)?"
         """,
-        
         agent=bus_booking_agent,
-        context=[present_options_task]
+        context=[present_options_task],
     )
-    
+
     return [
         collect_info_task,
         validate_info_task,
         present_options_task,
-        final_confirmation_task
+        final_confirmation_task,
     ]

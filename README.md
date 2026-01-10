@@ -199,9 +199,9 @@ MIT License - see LICENSE file for details
 ## 👤 Author
 
 **[Your Name]**
-- GitHub: [@YOUR_USERNAME](https://github.com/YOUR_USERNAME)
-- LinkedIn: [Your Profile](https://linkedin.com/in/yourprofile)
-- Email: your.email@example.com
+- GitHub: [sanyamsinghai](https://github.com/sanyamsinghai)
+- LinkedIn: [Sanyam Singhai]([https://linkedin.com/in/yourprofile](https://www.linkedin.com/in/sanyam-singhai-7065a5292/))
+- Email: sanyamsinghai041@gmail.com
 
 ## 🙏 Acknowledgments
 

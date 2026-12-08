@@ -1,6 +1,6 @@
 # tools.py
 
-from crewai_tools import tool
+from crewai.tools import tool
 import requests
 
 

@@ -8,15 +8,16 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Single LLM used across all agents
-llm = ChatOpenAI(
-    model="openai/gpt-4o",
+from crewai import LLM
+
+llm = LLM(
+    model="openrouter/openai/gpt-4o",
     api_key=os.getenv("OPENROUTER_API_KEY"),
     base_url="https://openrouter.ai/api/v1",
-    temperature=0.3,  # Slightly higher for conversational tone
+    temperature=0.3,
     max_tokens=2000,
     timeout=120,
 )
-
 
 # Main conversational booking agent
 bus_booking_agent = Agent(
